@@ -323,6 +323,22 @@ function listBlueprintFiles(bp) {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** What the dashboard needs to draw a project: state, stage list and file list. */
+function statePayload(projectDir) {
+  const dir = path.resolve(projectDir);
+  const bp = path.join(dir, BP_DIR);
+  let state = null; let error = null;
+  try { state = JSON.parse(fs.readFileSync(path.join(bp, 'state.json'), 'utf8')); }
+  catch (e) { error = fs.existsSync(path.join(bp, 'state.json')) ? 'state.json is not valid JSON' : 'No .blueprint/state.json yet. Run: blueprint.js init "<name>"'; }
+  return {
+    projectDir: path.basename(dir),
+    state, error,
+    stages: STAGES,
+    files: listBlueprintFiles(bp),
+    serverTime: Date.now(),
+  };
+}
+
 function createServer(projectDir, opts = {}) {
   const dir = path.resolve(projectDir);
   const bp = path.join(dir, BP_DIR);
@@ -361,16 +377,7 @@ function createServer(projectDir, opts = {}) {
     }
 
     if (url.pathname === '/api/state') {
-      let state = null; let error = null;
-      try { state = JSON.parse(fs.readFileSync(path.join(bp, 'state.json'), 'utf8')); }
-      catch (e) { error = fs.existsSync(path.join(bp, 'state.json')) ? 'state.json is not valid JSON' : 'No .blueprint/state.json yet. Run: blueprint.js init "<name>"'; }
-      return json(res, 200, {
-        projectDir: path.basename(dir),
-        state, error,
-        stages: STAGES,
-        files: listBlueprintFiles(bp),
-        serverTime: Date.now(),
-      });
+      return json(res, 200, statePayload(dir));
     }
 
     if (url.pathname === '/api/file') {
@@ -491,6 +498,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  STAGES, STAGE_IDS, STATUSES, dependentsOf, safeResolve, createServer, listenWithFallback,
+  STAGES, STAGE_IDS, STATUSES, dependentsOf, safeResolve, statePayload, createServer, listenWithFallback,
+  BP_DIR, TEXT_FILE_RE, ASSET_RE,
   cmdInit, cmdStart, cmdLock, cmdSkip, cmdUnlock, cmdProfile, readState, writeFileAtomic, CliError,
 };

@@ -1,5 +1,7 @@
 # project-blueprint
 
+**[Live demo](https://hira04irshad.github.io/project-master/)**: the dashboard with the sample project (static, read-only).
+
 A Claude Code skill that takes students and beginners from a raw project idea to a finished, explainable project:
 
 **idea → locked planning docs → building → an honest, shareable poster and LinkedIn post**
@@ -105,15 +107,17 @@ project-blueprint/
   references/stages.md      per stage: why it matters, question bank, doc template
   references/showcase.md    poster.json schema, honesty rules, LinkedIn post rules
   scripts/blueprint.js      CLI + localhost server (Node built-ins only)
+  scripts/build-demo.js     exports a project as a static demo site
   ui/index.html             single-file dashboard (vanilla HTML/CSS/JS)
   tests/blueprint.test.js   tests for the stale cascade, validation and server safety
+  tests/demo.test.js        tests for the static demo export
   docs/screenshots/         images for this README
 ```
 
 ## Tests
 
 ```
-node --test tests/blueprint.test.js
+node --test
 ```
 
 Covers the transitive stale cascade, stage validation, atomic writes, path-traversal attempts (`../`, encoded `%2e%2e`, backslashes, absolute paths, null bytes, dot-files, a symlink or Windows junction pointing outside), read-only methods, the Host-header check and the port fallback.
@@ -125,3 +129,13 @@ The `sample-project/` folder next to this skill has a filled-in `.blueprint/` fo
 ```
 node project-blueprint/scripts/blueprint.js serve --dir sample-project
 ```
+
+### Static demo
+
+The same dashboard also works without the server. This writes a static copy of the page plus the sample's files, ready for any static host:
+
+```
+node project-blueprint/scripts/build-demo.js sample-project _site
+```
+
+When no server answers, the page loads that copy and shows "Demo · sample data" instead of "Live". On every push to `main`, `.github/workflows/pages.yml` runs the tests, builds the demo and publishes it to GitHub Pages. The export copies everything listed in `.blueprint/`, so only publish projects you are happy to make public.

@@ -315,6 +315,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
     stage: null,         // selected stage id
     file: null,          // selected file within the stage
     online: true,
+    demo: false,         // true when running from static files, with no server
     lastChange: null,
   };
   const $ = (s, r = document) => r.querySelector(s);
@@ -517,12 +518,25 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
     if (!r.ok) throw new Error(url + ' -> ' + r.status);
     return r.json();
   }
+  // Demo mode: a static copy made by scripts/build-demo.js (e.g. GitHub Pages).
+  // Used only if the server has never answered and demo/state.json exists.
+  const demoUrl = (name) => 'demo/files/' + name.split('/').map(encodeURIComponent).join('/');
+  async function getState() {
+    if (app.demo) return app.data;
+    try { return await getJSON('/api/state'); }
+    catch (e) {
+      if (app.data) throw e; // a real server went away: show "Disconnected"
+      const data = await getJSON('demo/state.json');
+      app.demo = true;
+      return data;
+    }
+  }
   async function loadFile(name) {
     const meta = app.data && app.data.files.find((f) => f.name === name);
     if (!meta) { app.files.delete(name); return null; }
     const cached = app.files.get(name);
     if (cached && cached.mtime === meta.mtime) return cached.text;
-    const r = await fetch('/api/file?name=' + encodeURIComponent(name), { cache: 'no-store' });
+    const r = await fetch(app.demo ? demoUrl(name) : '/api/file?name=' + encodeURIComponent(name), { cache: 'no-store' });
     if (!r.ok) return null;
     const text = await r.text();
     app.files.set(name, { mtime: meta.mtime, text });
@@ -533,7 +547,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
 
   async function refresh() {
     let data;
-    try { data = await getJSON('/api/state'); }
+    try { data = await getState(); }
     catch (e) { setLive(false); return; }
     setLive(true);
     const sig = JSON.stringify([data.state && data.state.updatedAt, data.error, data.files.map((f) => f.name + ':' + f.mtime)]);
@@ -551,6 +565,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
   function setLive(ok) {
     app.online = ok;
     const live = $('#live');
+    if (app.demo) { $('#liveTxt').textContent = 'Demo · sample data'; live.classList.remove('off'); return; }
     live.classList.toggle('off', !ok);
     const t = app.lastChange ? ' · last change ' + app.lastChange.toLocaleTimeString() : '';
     $('#liveTxt').textContent = ok ? 'Live' + t : 'Disconnected · is "serve" still running?';
@@ -913,7 +928,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
   async function screenshotDataUrl(name) {
     if (!name) return null;
     const clean = String(name).replace(/^\.?\/?(\.blueprint\/)?(showcase\/)?/, '');
-    const r = await fetch('/api/asset?name=' + encodeURIComponent(clean), { cache: 'no-store' });
+    const r = await fetch(app.demo ? demoUrl('showcase/' + clean) : '/api/asset?name=' + encodeURIComponent(clean), { cache: 'no-store' });
     if (!r.ok) return null;
     const blob = await r.blob();
     return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); });
@@ -1151,7 +1166,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
   // ------------------------------------------------------------ boot
   readHash();
   refresh();
-  setInterval(refresh, 2000);
+  setInterval(() => { if (!app.demo) refresh(); }, 2000);
   setInterval(() => { if (app.online) setLive(true); }, 15000);
 })();
 </script>
