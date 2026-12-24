@@ -1,0 +1,244 @@
+{
+  "version": "1.0.0",
+  "name": "MessMate",
+  "createdAt": "2026-11-02T17:00:00.000Z",
+  "updatedAt": "2026-12-09T12:05:00.000Z",
+  "current": "ui-ux",
+  "profile": {
+    "level": "built a few things",
+    "hours": "8 h/week",
+    "goal": "portfolio"
+  },
+  "stages": {
+    "plan": {
+      "status": "locked",
+      "startedAt": "2026-11-02T17:56:00.000Z",
+      "updatedAt": "2026-11-03T19:56:00.000Z",
+      "lockedAt": "2026-11-03T19:56:00.000Z"
+    },
+    "design": {
+      "status": "locked",
+      "startedAt": "2026-11-03T20:46:00.000Z",
+      "updatedAt": "2026-11-04T22:46:00.000Z",
+      "lockedAt": "2026-11-04T22:46:00.000Z"
+    },
+    "features": {
+      "status": "locked",
+      "startedAt": "2026-11-04T23:36:00.000Z",
+      "updatedAt": "2026-11-06T01:36:00.000Z",
+      "lockedAt": "2026-11-06T01:36:00.000Z"
+    },
+    "prd": {
+      "status": "locked",
+      "startedAt": "2026-11-06T02:26:00.000Z",
+      "updatedAt": "2026-11-07T04:26:00.000Z",
+      "lockedAt": "2026-11-07T04:26:00.000Z"
+    },
+    "trd": {
+      "status": "locked",
+      "startedAt": "2026-11-07T05:16:00.000Z",
+      "updatedAt": "2026-11-08T07:16:00.000Z",
+      "lockedAt": "2026-11-08T07:16:00.000Z"
+    },
+    "app-flow": {
+      "status": "locked",
+      "startedAt": "2026-11-08T08:06:00.000Z",
+      "updatedAt": "2026-12-09T12:05:00.000Z",
+      "lockedAt": "2026-12-09T12:05:00.000Z",
+      "unlockedAt": "2026-12-09T11:20:00.000Z"
+    },
+    "ui-ux": {
+      "status": "stale",
+      "staleBecause": "app-flow",
+      "startedAt": "2026-11-09T10:56:00.000Z",
+      "updatedAt": "2026-12-09T11:20:00.000Z",
+      "lockedAt": "2026-11-10T12:56:00.000Z",
+      "staleSince": "2026-12-09T11:20:00.000Z"
+    },
+    "schema": {
+      "status": "locked",
+      "startedAt": "2026-11-10T13:46:00.000Z",
+      "updatedAt": "2026-11-11T15:46:00.000Z",
+      "lockedAt": "2026-11-11T15:46:00.000Z"
+    },
+    "build": {
+      "status": "draft",
+      "startedAt": "2026-11-16T15:00:00.000Z",
+      "updatedAt": "2026-11-16T15:00:00.000Z"
+    },
+    "showcase": {
+      "status": "draft",
+      "startedAt": "2026-12-08T16:00:00.000Z",
+      "updatedAt": "2026-12-08T16:00:00.000Z"
+    }
+  },
+  "history": [
+    {
+      "at": "2026-11-02T17:00:00.000Z",
+      "action": "init",
+      "stage": null,
+      "reason": null
+    },
+    {
+      "at": "2026-11-02T17:02:00.000Z",
+      "action": "profile",
+      "stage": null,
+      "reason": "level = built a few things"
+    },
+    {
+      "at": "2026-11-02T17:04:00.000Z",
+      "action": "profile",
+      "stage": null,
+      "reason": "hours = 8 h/week"
+    },
+    {
+      "at": "2026-11-02T17:06:00.000Z",
+      "action": "profile",
+      "stage": null,
+      "reason": "goal = portfolio"
+    },
+    {
+      "at": "2026-11-02T17:56:00.000Z",
+      "action": "start",
+      "stage": "plan",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-03T19:56:00.000Z",
+      "action": "lock",
+      "stage": "plan",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-03T20:46:00.000Z",
+      "action": "start",
+      "stage": "design",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-04T22:46:00.000Z",
+      "action": "lock",
+      "stage": "design",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-04T23:36:00.000Z",
+      "action": "start",
+      "stage": "features",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-06T01:36:00.000Z",
+      "action": "lock",
+      "stage": "features",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-06T02:26:00.000Z",
+      "action": "start",
+      "stage": "prd",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-07T04:26:00.000Z",
+      "action": "lock",
+      "stage": "prd",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-07T05:16:00.000Z",
+      "action": "start",
+      "stage": "trd",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-08T07:16:00.000Z",
+      "action": "lock",
+      "stage": "trd",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-08T08:06:00.000Z",
+      "action": "start",
+      "stage": "app-flow",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-09T10:06:00.000Z",
+      "action": "lock",
+      "stage": "app-flow",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-09T10:56:00.000Z",
+      "action": "start",
+      "stage": "ui-ux",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-10T12:56:00.000Z",
+      "action": "lock",
+      "stage": "ui-ux",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-10T13:46:00.000Z",
+      "action": "start",
+      "stage": "schema",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-11-11T15:46:00.000Z",
+      "action": "lock",
+      "stage": "schema",
+      "from": "draft",
+      "reason": null
+    },
+    {
+      "at": "2026-11-16T15:00:00.000Z",
+      "action": "start",
+      "stage": "build",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-12-08T16:00:00.000Z",
+      "action": "start",
+      "stage": "showcase",
+      "from": "todo",
+      "reason": null
+    },
+    {
+      "at": "2026-12-09T11:20:00.000Z",
+      "action": "unlock",
+      "stage": "app-flow",
+      "from": "locked",
+      "reason": "Rating took 3 taps; moving it inline on the menu card",
+      "staled": [
+        "ui-ux"
+      ]
+    },
+    {
+      "at": "2026-12-09T12:05:00.000Z",
+      "action": "lock",
+      "stage": "app-flow",
+      "from": "draft",
+      "reason": null
+    }
+  ]
+}

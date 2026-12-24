@@ -1,0 +1,24 @@
+{
+  "theme": "dark",
+  "title": "MessMate",
+  "tagline": "Today's hostel mess menu, rated by students in one tap",
+  "author": "Sample Student",
+  "role": "3rd-year student · sample project",
+  "highlights": [
+    { "text": "One-tap star ratings on every dish", "evidence": "build-log 2026-12-09 · commit 91d3b7f · D-2" },
+    { "text": "Google sign-in, one rating per student", "evidence": "build-log 2026-11-25 and 2026-11-30 · 08-schema.md unique key" },
+    { "text": "Committee-only weekly summary", "evidence": "build-log 2026-12-04 · app/summary/page.tsx" },
+    { "text": "Used by 50+ students", "evidence": "" }
+  ],
+  "stack": ["Next.js", "Supabase", "Postgres", "Vercel"],
+  "stats": [
+    { "label": "v1 features shipped", "value": "4", "evidence": "03-features.md v1 list · build-log F1–F4 lines" },
+    { "label": "tasks done", "value": "13/15", "evidence": "tasks.md: 13 of 15 boxes ticked" },
+    { "label": "weeks to ship", "value": "3", "evidence": "build-log 2026-11-16 → 2026-12-06 (deploy)" }
+  ],
+  "learned": "Store times in UTC, but always ask “which day is it?” in the user’s own time zone.",
+  "learned_evidence": "build-log PROBLEM 2026-11-27 (IST date bug)",
+  "link": "github.com/sample-student/messmate",
+  "screenshot": "screenshot.png",
+  "next_up": ["Comments on a dish", "Menu upload by photo"]
+}
