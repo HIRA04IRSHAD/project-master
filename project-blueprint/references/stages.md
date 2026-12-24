@@ -5,6 +5,10 @@ Each stage below has:
 - **Question bank**: pick only what you need, ask one at a time, always with A/B/C options, a one-line trade-off each, and one "(recommended)" for this user's profile.
 - **Template**: write the doc progressively into `.blueprint/<file>` as answers come in.
 
+The design, PRD, app flow, UI/UX, schema and build templates here are for **apps**. For ML, data and research projects use the ones in `ml-track.md` for those stages; plan and features below are shared by every kind.
+
+When the last question of a stage approves the whole doc, make "Looks right, lock it" one of its options, so the user confirms once.
+
 Questions are examples. Tailor the options to the user's idea and profile. Skip a question if earlier answers already settle it.
 
 ---
@@ -14,9 +18,12 @@ Questions are examples. Tailor the options to the user's idea and profile. Skip 
 **Why it matters:** A one-page plan stops you building the wrong thing, because you agree on the problem and who it's for before writing any code.
 
 **Question bank**
+- Ask first: what kind of project is this? A: an app or website / B: ML or data (train, detect, predict) / C: research analysis (answer a question from data). Recommend the one that fits their idea, then save it with `blueprint.js kind app|ml|research`.
 - What problem does this solve? (offer 3 phrasings drawn from their idea)
 - Who is it for? A: just me / B: my classmates or a small group (recommended) / C: anyone on the internet
-- What does success look like in 4 weeks? A: it works for me / B: 5 real people used it (recommended) / C: it won a hackathon
+- What does success look like in 4 weeks? A: it works for me / B: 5 real people used it (recommended) / C: it won a hackathon (for ML or research, offer a measurable result instead, e.g. "beats a simple baseline on places it has never seen")
+- Split it into versions? A: v1 only / B: a small v1 and a bigger v2 (recommended if the idea is large)
+- If the project depends on data: where does it come from, how big is it, what does its licence allow, and which part will you use?
 - What's the one-line pitch? (offer 3 drafts)
 - What are you NOT trying to solve?
 
@@ -35,11 +42,16 @@ Questions are examples. Tailor the options to the user's idea and profile. Skip 
 - Not for: <...>
 
 ## Goal and success
-- Goal type: <portfolio | hackathon | real users> (from profile)
-- Success in <N> weeks: <measurable outcome>
+- Goal type: <portfolio | hackathon | real users | research or internship application> (from profile)
+- v1 success: <measurable outcome> <in N weeks, or no date if own pace>
+- v2 success (optional): <what the bigger version adds>
+
+## Data (optional: only if the project depends on data)
+| Source | Size | Licence | Filters (what we keep) |
+|---|---|---|---|
 
 ## Constraints
-- Time: <hours/week> for <weeks>
+- Time: <hours/week> for <weeks>, or own pace: about <total> hours
 - Experience: <level>
 - Budget: <free tiers only | ...>
 
@@ -96,9 +108,10 @@ Log each first-time choice in decisions.md with the rejected alternatives.
 **Why it matters:** A short, fixed v1 list is the single biggest reason projects get finished instead of abandoned.
 
 **Question bank**
+- Start from the plan's success section: what v1 success needs goes in v1, and what only v2 success needs goes in Later, marked (v2).
 - Brainstorm: offer 8–10 candidate features from the plan, ask them to pick their must-haves.
 - For each borderline one: A: v1 / B: Later (recommended if over 5) / C: Not doing
-- Scope cutter: if v1 has more than ~5, push back once with the time maths, then respect their choice and log it.
+- Scope cutter: if v1 has more than ~5, push back once with the time maths, then respect their choice and log it. With "own pace" hours, use total hours instead of weeks.
 
 **Template**
 ```markdown
@@ -109,13 +122,14 @@ Log each first-time choice in decisions.md with the rejected alternatives.
 2. ...
 
 ## Later
-- <Feature>: <why later>
+- <Feature> (v2): <why later>
 
 ## Not doing
 - <Feature>: <why not>
 
 ## Time check
 <N> features × ~<h> hours ≈ <total> hours ≈ <weeks> weeks at <hours>/week.
+(Own pace: stop at the total hours, no weeks.)
 ```
 
 ---

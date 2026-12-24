@@ -31,7 +31,7 @@ In any project folder, start Claude Code and type:
 
 or just say "help me plan my project" / "I have a project idea". Claude will:
 
-1. Ask your experience level, weekly time and goal (portfolio, hackathon or real users).
+1. Ask your experience level, weekly time (or "own pace") and goal (portfolio, hackathon, real users, or a research or internship application), then what kind of project it is.
 2. Walk through the stages, explaining in one sentence why each one matters:
 
 | # | Stage | Doc | Depends on |
@@ -46,6 +46,8 @@ or just say "help me plan my project" / "I have a project idea". Claude will:
 | 8 | Schema | `08-schema.md` | trd, features |
 | 9 | Build | `tasks.md` + `build-log.md` | trd, app-flow, ui-ux, schema |
 | 10 | Showcase | `showcase/poster.json` + `showcase/linkedin-post.md` | build |
+
+   ML, data and research projects use the same 10 stages with different content: design covers data, model and evaluation; app flow becomes the pipeline flow; UI/UX becomes the look of figures and maps; schema becomes the columns of your output files; and the build ends with a write-up instead of a deploy.
 
 3. For the technical stages (TRD, app flow, schema) Claude proposes the whole doc in plain words and you approve or tweak it.
 4. Before every lock it runs a consistency check (features, stack choices, no "Later" features sneaking into v1).
@@ -80,10 +82,11 @@ All commands accept `--dir <projectDir>` (default: the current folder).
 
 ```
 node scripts/blueprint.js init "<name>"            create .blueprint/ (state.json, decisions.md, build-log.md, showcase/)
-node scripts/blueprint.js status                   print the state as JSON
+node scripts/blueprint.js status [--json]          short summary (--json prints the raw state)
+node scripts/blueprint.js kind <app|ml|research>   set the project kind (changes what some stages are about)
 node scripts/blueprint.js start <stage>            mark draft + current
 node scripts/blueprint.js lock <stage>             mark locked
-node scripts/blueprint.js skip <stage>             mark skipped
+node scripts/blueprint.js skip <stage> [...]       mark one or more stages skipped
 node scripts/blueprint.js unlock <stage> --reason "<why>"
                                                    back to draft; locked stages downstream become stale
 node scripts/blueprint.js profile <level|hours|goal> "<value>"
@@ -95,6 +98,7 @@ Stage names are validated and `state.json` is written atomically (temp file + re
 ## Privacy
 
 - Everything is stored as plain files in your project, under `.blueprint/`.
+- `serve` also saves its port number in your system's temp folder, so `status` can tell whether the dashboard is running.
 - No external server, no accounts, no database, no telemetry.
 - The dashboard listens on `127.0.0.1` only, rejects requests for other host names, only answers GET requests, and only serves files inside `.blueprint/` (path traversal and symlinks out of the folder are refused). It loads nothing from the internet: no CDN, no web fonts.
 - Your chat goes only to the AI provider you already use with Claude Code. The skill sends nothing anywhere else.
@@ -105,11 +109,13 @@ Stage names are validated and `state.json` is written atomically (temp file + re
 project-blueprint/
   SKILL.md                  instructions for Claude (trigger phrases, behaviour rules, change flow)
   references/stages.md      per stage: why it matters, question bank, doc template
+  references/ml-track.md    questions and templates for ML, data and research projects
   references/showcase.md    poster.json schema, honesty rules, LinkedIn post rules
   scripts/blueprint.js      CLI + localhost server (Node built-ins only)
   scripts/build-demo.js     exports a project as a static demo site
   ui/index.html             single-file dashboard (vanilla HTML/CSS/JS)
   tests/blueprint.test.js   tests for the stale cascade, validation and server safety
+  tests/kinds.test.js       tests for project kinds, status and skipping
   tests/demo.test.js        tests for the static demo export
   docs/screenshots/         images for this README
 ```

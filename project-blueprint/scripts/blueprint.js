@@ -4,10 +4,11 @@
  * Zero npm dependencies: Node.js built-in modules only (Node 18+).
  *
  *   node blueprint.js init "<name>"            [--dir <projectDir>]
- *   node blueprint.js status
+ *   node blueprint.js status [--json]
+ *   node blueprint.js kind <app|ml|research>
  *   node blueprint.js start <stage>
  *   node blueprint.js lock <stage>
- *   node blueprint.js skip <stage>
+ *   node blueprint.js skip <stage> [<stage> ...]
  *   node blueprint.js unlock <stage> --reason "<why>"
  *   node blueprint.js profile <level|hours|goal> "<value>"
  *   node blueprint.js serve [--port 4321]
@@ -15,10 +16,12 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const BP_DIR = '.blueprint';
 const STATUSES = ['todo', 'draft', 'locked', 'stale', 'skipped'];
 const PROFILE_KEYS = ['level', 'hours', 'goal'];
@@ -45,6 +48,35 @@ const STAGES = [
   { id: 'showcase', n: 10, title: 'Showcase', icon: '🏆', files: ['showcase/poster.json', 'showcase/linkedin-post.md'], deps: ['build'],
     why: 'Being able to show and explain what you built, honestly and with proof, is what turns a project into an opportunity.' },
 ];
+
+// The kind of project decides what some stages are about. Ids, files and
+// dependencies stay the same, so every command works for every kind.
+const KINDS = {
+  app: { label: 'App', stages: {} },
+  ml: {
+    label: 'ML / data',
+    stages: {
+      design: { why: 'Choosing the data, model, compute and evaluation now, sized to your time and skills, saves you from redoing experiments halfway through.' },
+      trd: { why: 'The TRD is the map for the code (folders, scripts, libraries, settings), so anyone can re-run your results from the same steps.' },
+      'app-flow': { title: 'Pipeline flow', why: 'Mapping every step from raw data to results catches missing steps and data leaks before they waste a training run.' },
+      'ui-ux': { title: 'Figures', why: 'Deciding the look of figures and maps once (colors, labels, scales) makes your results easy to read and compare.' },
+      schema: { title: 'Output files', why: 'Fixing the columns of every output file now means each step can read the last one, and your numbers can be checked later.' },
+    },
+  },
+  research: {
+    label: 'Research analysis',
+    stages: {
+      design: { why: 'Choosing the question, data and method before you see the results keeps the analysis focused and honest.' },
+      trd: { why: 'The TRD is the map for the code (folders, scripts, libraries, settings), so anyone can re-run your results from the same steps.' },
+      'app-flow': { title: 'Analysis flow', why: 'Mapping every step from raw data to findings catches missing steps before they become wrong conclusions.' },
+      'ui-ux': { title: 'Figures', why: 'Deciding the look of figures and tables once (colors, labels, scales) makes your findings easy to read and compare.' },
+      schema: { title: 'Output files', why: 'Fixing the columns of every output file now means each step can read the last one, and your numbers can be checked later.' },
+    },
+  },
+};
+/** Projects made before kinds existed have none and are treated as apps. */
+const kindOf = (state) => (state && Object.hasOwn(KINDS, state.kind || '') ? state.kind : 'app');
+const stagesFor = (kind) => STAGES.map((s) => ({ ...s, ...KINDS[kind].stages[s.id] }));
 const STAGE_IDS = STAGES.map((s) => s.id);
 const stageById = (id) => STAGES.find((s) => s.id === id);
 
@@ -122,6 +154,7 @@ function freshState(name) {
     createdAt: now(),
     updatedAt: now(),
     current: 'plan',
+    kind: null,
     profile: { level: null, hours: null, goal: null },
     stages,
     history: [],
@@ -159,12 +192,21 @@ function nextCurrent(state) {
 
 // --------------------------------------------------------------- commands
 
-function cmdInit(dir, name) {
+function validateKind(kind) {
+  if (typeof kind !== 'string' || !Object.hasOwn(KINDS, kind)) {
+    throw new CliError(`Project kind must be one of: ${Object.keys(KINDS).join(', ')}`);
+  }
+  return kind;
+}
+
+function cmdInit(dir, name, kind) {
   if (!name || typeof name !== 'string') throw new CliError('Usage: blueprint.js init "<project name>"');
+  if (kind !== undefined) validateKind(kind);
   const file = bpPath(dir, 'state.json');
   if (fs.existsSync(file)) throw new CliError(`${BP_DIR}/state.json already exists in ${path.resolve(dir)}.`);
   fs.mkdirSync(bpPath(dir, 'showcase'), { recursive: true });
   const state = freshState(name.trim());
+  if (kind) state.kind = kind;
   state.history.push({ at: now(), action: 'init', stage: null, reason: null });
   writeState(dir, state);
   const decisions = bpPath(dir, 'decisions.md');
@@ -217,15 +259,20 @@ function cmdLock(dir, id) {
   return { state, warnings };
 }
 
-function cmdSkip(dir, id, reason) {
-  validateStage(id);
+/** Skip one stage id or a list of them. Nothing is changed if any id is wrong. */
+function cmdSkip(dir, ids, reason) {
+  const list = [...new Set(Array.isArray(ids) ? ids : [ids])];
+  if (!list.length) validateStage();
+  list.forEach(validateStage);
   const state = readState(dir);
   ensureStageEntries(state);
-  const st = state.stages[id];
-  const prev = st.status;
-  st.status = 'skipped';
-  st.updatedAt = now();
-  state.history.push({ at: now(), action: 'skip', stage: id, from: prev, reason: reason || null });
+  for (const id of list) {
+    const st = state.stages[id];
+    const prev = st.status;
+    st.status = 'skipped';
+    st.updatedAt = now();
+    state.history.push({ at: now(), action: 'skip', stage: id, from: prev, reason: reason || null });
+  }
   state.current = nextCurrent(state);
   return writeState(dir, state);
 }
@@ -272,7 +319,93 @@ function cmdProfile(dir, key, value) {
   return writeState(dir, state);
 }
 
+function cmdKind(dir, kind) {
+  validateKind(kind);
+  const state = readState(dir);
+  ensureStageEntries(state);
+  if (kind !== kindOf(state)) {
+    // These docs were written for the old kind, so they must be reopened first.
+    const locked = STAGE_IDS.find((id) => id !== 'plan' && state.stages[id].status === 'locked');
+    if (locked) {
+      throw new CliError(`Stage "${locked}" is locked and was written for ${KINDS[kindOf(state)].label} projects. First run: blueprint.js unlock ${locked} --reason "<why>"`);
+    }
+  }
+  state.kind = kind;
+  state.history.push({ at: now(), action: 'kind', stage: null, reason: `kind = ${kind}` });
+  return writeState(dir, state);
+}
+
+function profileGaps(state) {
+  const p = state.profile || {};
+  return PROFILE_KEYS.filter((k) => !String(p[k] == null ? '' : p[k]).trim());
+}
+
+/** Short reminders about anything the mentor should still ask. */
+function setupHints(state) {
+  const out = [];
+  const gaps = profileGaps(state);
+  if (gaps.length) out.push(`Profile incomplete: ${gaps.join(', ')}`);
+  if (state.kind === null) out.push(`Project kind not set: run kind <${Object.keys(KINDS).join('|')}>`);
+  return out;
+}
+
+/** Human-readable summary for `status`. */
+function statusSummary(state) {
+  ensureStageEntries(state);
+  const stages = stagesFor(kindOf(state));
+  const withStatus = (s) => stages.filter((x) => state.stages[x.id].status === s);
+  const out = [`${state.name} (${KINDS[kindOf(state)].label} project)`];
+  const cur = stages.find((s) => s.id === state.current);
+  if (cur) out.push(`Current: ${cur.n}. ${cur.title} [${cur.id}], ${state.stages[cur.id].status}`);
+  for (const s of ['locked', 'stale', 'draft', 'todo', 'skipped']) {
+    const hit = withStatus(s);
+    if (!hit.length) continue;
+    const names = hit.map(({ id }) => {
+      const because = s === 'stale' && state.stages[id].staleBecause;
+      return because ? `${id} (${because} changed)` : id;
+    });
+    out.push(`${s[0].toUpperCase()}${s.slice(1)} (${hit.length}): ${names.join(', ')}`);
+  }
+  if (!profileGaps(state).length) out.push(`Profile: ${PROFILE_KEYS.map((k) => `${k} = ${state.profile[k]}`).join('; ')}`);
+  return [...out, ...setupHints(state)];
+}
+
 // ------------------------------------------------------------------ server
+
+const DEFAULT_PORT = 4321;
+
+/** Temp file (outside the project) remembering which port `serve` last used for a folder. */
+function portFile(dir) {
+  let real = path.resolve(dir);
+  try { real = fs.realpathSync.native(real); } catch { /* keep the resolved path */ }
+  return path.join(os.tmpdir(), `project-blueprint-${crypto.createHash('sha256').update(real).digest('hex').slice(0, 16)}.port`);
+}
+
+/** URL of the dashboard serving this project, or null. Asks the port, so an old temp file does no harm. */
+async function findDashboard(dir, state) {
+  const ports = new Set([DEFAULT_PORT]);
+  try { ports.add(parseInt(fs.readFileSync(portFile(dir), 'utf8'), 10)); } catch { /* never served */ }
+  const probe = (port) => new Promise((resolve) => {
+    if (!(port > 0 && port < 65536)) return resolve(null);
+    const req = http.get({ host: '127.0.0.1', port, path: '/api/state', agent: false }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { body += c; if (body.length > 5e6) req.destroy(); });
+      res.on('error', () => resolve(null));
+      res.on('end', () => {
+        try {
+          const d = JSON.parse(body);
+          const same = d.projectDir === path.basename(path.resolve(dir)) && d.state.createdAt === state.createdAt;
+          resolve(same ? `http://127.0.0.1:${port}` : null);
+        } catch { resolve(null); }
+      });
+    });
+    const timer = setTimeout(() => req.destroy(), 1000);
+    req.on('error', () => resolve(null));
+    req.on('close', () => { clearTimeout(timer); resolve(null); });
+  });
+  return (await Promise.all([...ports].map(probe))).find(Boolean) || null;
+}
 
 const TEXT_FILE_RE = /^(?:showcase\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(?:md|json)$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(?:png|jpe?g|webp|gif)$/i;
@@ -333,7 +466,8 @@ function statePayload(projectDir) {
   return {
     projectDir: path.basename(dir),
     state, error,
-    stages: STAGES,
+    kind: state && state.kind ? KINDS[kindOf(state)].label : null,
+    stages: stagesFor(kindOf(state)),
     files: listBlueprintFiles(bp),
     serverTime: Date.now(),
   };
@@ -426,13 +560,14 @@ function listenWithFallback(server, port, tries = 20) {
 }
 
 async function cmdServe(dir, port) {
-  const p = port === undefined || port === true ? 4321 : parseInt(port, 10);
+  const p = port === undefined || port === true ? DEFAULT_PORT : parseInt(port, 10);
   if (!Number.isInteger(p) || p < 0 || p > 65535) throw new CliError('--port must be a number between 0 and 65535');
   if (!fs.existsSync(bpPath(dir, 'state.json'))) {
     process.stderr.write(`Note: no ${BP_DIR}/state.json yet in ${path.resolve(dir)}; the dashboard will wait for "init".\n`);
   }
   const server = createServer(dir);
   const actual = await listenWithFallback(server, p);
+  try { fs.writeFileSync(portFile(dir), String(actual)); } catch { /* only a hint for status */ }
   process.stdout.write(`Blueprint dashboard: http://127.0.0.1:${actual}\n`);
   const stop = () => server.close(() => process.exit(0));
   process.on('SIGINT', stop);
@@ -447,11 +582,12 @@ function usage() {
 
 Usage: node blueprint.js <command> [args] [--dir <projectDir>]
 
-  init "<name>"                create .blueprint/ (state.json, decisions.md, build-log.md, showcase/)
-  status                       print state as JSON
+  init "<name>" [--kind <k>]   create .blueprint/ (state.json, decisions.md, build-log.md, showcase/)
+  status [--json]              short summary; --json prints the raw state
+  kind <app|ml|research>       what kind of project this is (changes some stages)
   start <stage>                mark stage draft + current
   lock <stage>                 mark stage locked
-  skip <stage>                 mark stage skipped
+  skip <stage> [<stage> ...]   mark one or more stages skipped
   unlock <stage> --reason ".." back to draft; locked dependents become stale
   profile <level|hours|goal> "<value>"
   serve [--port 4321]          dashboard on 127.0.0.1 (read-only)
@@ -467,16 +603,33 @@ async function main(argv) {
   const print = (obj) => process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
   switch (cmd) {
-    case 'init': { const s = cmdInit(dir, a1); process.stdout.write(`Created ${path.join(path.resolve(dir), BP_DIR)} for "${s.name}".\n`); break; }
-    case 'status': print(readState(dir)); break;
-    case 'start': { cmdStart(dir, a1); process.stdout.write(`Started ${a1} (draft, current).\n`); break; }
+    case 'init': { const s = cmdInit(dir, a1, args.flags.kind); process.stdout.write(`Created ${path.join(path.resolve(dir), BP_DIR)} for "${s.name}".\n`); break; }
+    case 'status': {
+      const state = readState(dir);
+      if (args.flags.json) { print(state); break; }
+      const url = await findDashboard(dir, state);
+      const lines = [...statusSummary(state), url ? `Dashboard: ${url}` : 'Dashboard not running: run serve'];
+      process.stdout.write(lines.join('\n') + '\n');
+      break;
+    }
+    case 'kind': { const s = cmdKind(dir, a1); process.stdout.write(`Project kind = ${a1} (${KINDS[s.kind].label}).\n`); break; }
+    case 'start': {
+      const state = cmdStart(dir, a1);
+      process.stdout.write([`Started ${a1} (draft, current).`, ...setupHints(state)].join('\n') + '\n');
+      break;
+    }
     case 'lock': {
       const { warnings } = cmdLock(dir, a1);
       process.stdout.write(`Locked ${a1}.\n`);
       for (const w of warnings) process.stderr.write(`Warning: ${w}.\n`);
       break;
     }
-    case 'skip': { cmdSkip(dir, a1, typeof args.flags.reason === 'string' ? args.flags.reason : null); process.stdout.write(`Skipped ${a1}.\n`); break; }
+    case 'skip': {
+      const ids = args._.slice(1);
+      cmdSkip(dir, ids, typeof args.flags.reason === 'string' ? args.flags.reason : null);
+      process.stdout.write(`Skipped ${ids.join(', ')}.\n`);
+      break;
+    }
     case 'unlock': {
       const { staled } = cmdUnlock(dir, a1, args.flags.reason);
       process.stdout.write(`Unlocked ${a1} (now draft).\n`);
@@ -498,7 +651,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  STAGES, STAGE_IDS, STATUSES, dependentsOf, safeResolve, statePayload, createServer, listenWithFallback,
+  STAGES, STAGE_IDS, STATUSES, KINDS, stagesFor, statusSummary, findDashboard, dependentsOf, safeResolve, statePayload, createServer, listenWithFallback,
   BP_DIR, TEXT_FILE_RE, ASSET_RE,
-  cmdInit, cmdStart, cmdLock, cmdSkip, cmdUnlock, cmdProfile, readState, writeFileAtomic, CliError,
+  cmdInit, cmdStart, cmdLock, cmdSkip, cmdUnlock, cmdProfile, cmdKind, readState, writeFileAtomic, CliError,
 };

@@ -18,6 +18,7 @@ Do not use chat memory: chats get long, compacted or restarted, and memory drift
 - Prefer concrete numbers: "4 features, 37 commits, 3 weeks".
 - Features in "Later" or "Not doing" may appear only as "Next up", never as built.
 - A stat is a count you can recompute (commits, features shipped, tasks ticked, weeks between first and last commit, problems solved).
+- ML and research results: give the metric, its value and what it was measured on ("0.61 mAP on 3 unseen districts"), with the results file as evidence. Never quote a training score as the result, and show the baseline if there is one.
 - Before writing, show the user the final list of claims with their evidence and ask: A: confirm / B: change a claim / C: drop a claim.
 
 ## Questions to ask (one at a time, with options)

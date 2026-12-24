@@ -606,7 +606,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
     const s = app.data.state;
     const p = (s && s.profile) || {};
     $('#profile').innerHTML = s
-      ? '<span class="chip">Level <b>' + esc(LEVEL_TXT(p.level)) + '</b></span><span class="chip">Time <b>' + esc(LEVEL_TXT(p.hours)) + '</b></span><span class="chip">Goal <b>' + esc(LEVEL_TXT(p.goal)) + '</b></span>'
+      ? (app.data.kind ? '<span class="chip">Kind <b>' + esc(app.data.kind) + '</b></span>' : '') + '<span class="chip">Level <b>' + esc(LEVEL_TXT(p.level)) + '</b></span><span class="chip">Time <b>' + esc(LEVEL_TXT(p.hours)) + '</b></span><span class="chip">Goal <b>' + esc(LEVEL_TXT(p.goal)) + '</b></span>'
       : '';
     const total = app.data.stages.length;
     const done = s ? app.data.stages.filter((st) => ['locked', 'skipped'].includes(stStatus(st.id))).length : 0;
