@@ -167,3 +167,36 @@ test('slides: the dashboard draws every slide kind and offers PNG and ZIP downlo
   assert.match(html, /function makeZip/);
   assert.match(html, /data-slide=/);
 });
+
+// Git on Windows checks text files out with CRLF line endings.
+const crlf = (s) => s.replace(/\r\n?/g, '\n').replace(/\n/g, '\r\n');
+const lf = (s) => s.replace(/\r\n?/g, '\n');
+
+test('slides: files with Windows line endings give the same pictures', () => {
+  const sampleFile = (name) => fs.readFileSync(path.join(SAMPLE, '.blueprint', name), 'utf8');
+  const plans = [lf, crlf].map((convert) => {
+    const dir = tmp();
+    bp.cmdInit(dir, 'Endings');
+    for (const name of ['state.json', 'tasks.md', 'build-log.md', 'decisions.md', 'showcase/poster.json']) write(dir, name, convert(sampleFile(name)));
+    return bp.projectSlides(dir, bp.readState(dir));
+  });
+  assert.ok(byId(plans[1], 'problems'), 'the problems picture is made');
+  assert.ok(byId(plans[1], 'changes').changes[0].why, 'the reason for a change is kept');
+  assert.deepEqual(plans[1], plans[0]);
+});
+
+test('slides: the dashboard page reads files with Windows line endings', () => {
+  const html = lf(fs.readFileSync(path.join(__dirname, '..', 'ui', 'index.html'), 'utf8'));
+  const grab = (name) => {
+    const m = html.match(new RegExp(`^  function ${name}\\([^\\n]*(?:\\}$|\\n[\\s\\S]*?\\n  \\}$)`, 'm'));
+    assert.ok(m, `${name} is in ui/index.html`);
+    return m[0];
+  };
+  const names = ['stripComments', 'parseDecisions', 'parseTasks', 'parseLog'];
+  const ui = new Function(`${names.map(grab).join('\n')}\nreturn { ${names.join(', ')} };`)();
+  for (const [fn, name] of [['parseDecisions', 'decisions.md'], ['parseTasks', 'tasks.md'], ['parseLog', 'build-log.md']]) {
+    const text = fs.readFileSync(path.join(SAMPLE, '.blueprint', name), 'utf8');
+    assert.deepEqual(ui[fn](crlf(text)), ui[fn](lf(text)), name);
+  }
+  assert.ok(ui.parseLog(crlf('- 2026-01-02 · PROBLEM · login broke → fixed it\n')).some((e) => e.problem && e.fix === 'fixed it'));
+});

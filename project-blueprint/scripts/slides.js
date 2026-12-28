@@ -13,7 +13,8 @@
 const PLANNING_STAGES = 8; // stages 1 to 8 are the planning docs
 const MAX = { results: 4, changes: 3, problems: 3, nextUp: 4 };
 
-const stripComments = (s) => String(s || '').replace(/<!--[\s\S]*?-->/g, '');
+// Also turns Windows line endings into \n: a leftover \r makes the line patterns below miss.
+const stripComments = (s) => String(s || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '');
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const ARROW = /\s*(?:→|->)\s*/;
 // Lines written about the person ("user said", "the user picked A") or about the assistant
