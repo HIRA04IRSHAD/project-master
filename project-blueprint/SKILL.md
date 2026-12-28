@@ -85,6 +85,8 @@ Log first-time important choices (stack, database, auth, hosting, platform) in `
 - Affects: <files>
 ```
 
+Write every Why, problem and fix as the user would say it themselves, in plain first-person or neutral words ("I want something finished early", "tile names used an underscore"). Never write about them in the third person ("user said", "the user picked A"), and never name the option letter: these lines can appear on their post pictures, which go out under their name. A line written about "the user" is left off the pictures.
+
 ## Changing a locked approach (never delete the old one)
 
 The user can change their mind at any time. The old approach is never deleted; it stays in decisions.md.
@@ -109,7 +111,7 @@ The user can change their mind at any time. The old approach is never deleted; i
 2. Offer (options) to write a `CLAUDE.md`, `AGENTS.md` or `.cursorrules` in the project root that tells the coding AI: follow `.blueprint/*.md`, build only features in the v1 list of 03-features.md, log finished tasks in build-log.md, and use the change flow if a doc turns out wrong. Write only the file(s) they pick.
 3. While coding, after every finished task: tick it in tasks.md and append to `.blueprint/build-log.md`
    - `- YYYY-MM-DD · <feature/task> · <what was actually built> · evidence: <file / commit hash / screenshot>`
-   - and for problems solved: `- YYYY-MM-DD · PROBLEM · <problem> → <fix>`
+   - and for problems solved: `- YYYY-MM-DD · PROBLEM · <problem> → <fix>` (in the user's own voice, as above)
 4. If coding shows a doc was wrong, use the change flow above. Never silently diverge from the docs.
 5. Lock build when all v1 tasks are ticked, or when the user says v1 is done (log unfinished tasks as "Next up").
 

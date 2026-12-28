@@ -109,6 +109,28 @@ test('slides: only the newest three changes and problems are kept; the count sti
   assert.deepEqual(s('progress').bars.map((b) => b.label), ['Build tasks done']);
 });
 
+test('slides: reasons, problems and fixes written about "the user" stay off the pictures', () => {
+  const dec = '## D-1 · Scope: one big version → two versions\n- Why we changed: user said "Use these changes" so something is finished early\n\n' +
+    '## D-2 · Map: CartoDB → OpenStreetMap\n- Why we changed: CartoDB tiles now need an API key\n';
+  const log = '- 2026-01-01 · PROBLEM · the user picked the wrong file → re-ran with the right one\n' +
+    '- 2026-01-02 · PROBLEM · tile names used an underscore → parser accepts both\n';
+  const read = (n) => (n === 'decisions.md' ? dec : n === 'build-log.md' ? log : null);
+  const plan = slidePlan({ state: { stages: {}, history: [] }, stages: bp.stagesFor('ml'), read });
+  const changes = plan.slides.find((x) => x.id === 'changes').changes;
+  assert.deepEqual(changes.map((c) => [c.old, c.new, c.why]), [
+    ['one big version', 'two versions', ''],
+    ['CartoDB', 'OpenStreetMap', 'CartoDB tiles now need an API key'],
+  ]);
+  const problems = plan.slides.find((x) => x.id === 'problems');
+  assert.deepEqual(problems.problems.map((p) => p.problem), ['tile names used an underscore']);
+  assert.equal(problems.subtitle, '2 problems solved during the build.');
+
+  const onlyThird = (n) => (n === 'build-log.md' ? '- 2026-01-01 · PROBLEM · Claude broke the build → the user fixed it\n' : null);
+  const p2 = slidePlan({ state: { stages: {}, history: [] }, stages: bp.stagesFor('app'), read: onlyThird });
+  assert.ok(!p2.slides.some((x) => x.id === 'problems'));
+  assert.match(p2.skipped.find((k) => k.id === 'problems').reason, /own voice/);
+});
+
 test('slides: the dashboard data, the static demo and the CLI all carry the same plan', () => {
   const payload = bp.statePayload(SAMPLE);
   assert.equal(payload.slides.slides.length, 6);

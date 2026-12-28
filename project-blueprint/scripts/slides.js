@@ -16,6 +16,10 @@ const MAX = { results: 4, changes: 3, problems: 3, nextUp: 4 };
 const stripComments = (s) => String(s || '').replace(/<!--[\s\S]*?-->/g, '');
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const ARROW = /\s*(?:→|->)\s*/;
+// Lines written about the person ("user said", "the user picked A") or about the assistant
+// don't belong on a picture that goes out under the person's own name.
+const NOT_OWN_VOICE = /\b(?:the\s+)?users?\b(?:'s)?|\bclaude\b|\bthe\s+(?:assistant|mentor|ai)\b/i;
+const ownVoice = (s) => !NOT_OWN_VOICE.test(String(s || ''));
 
 /** Checkbox tasks in tasks.md. */
 function parseTasks(md) {
@@ -104,6 +108,7 @@ function slidePlan({ state, stages, read }) {
   const tasks = tasksMd == null ? { total: 0, done: 0 } : parseTasks(tasksMd);
   const log = parseLog(text('build-log.md') || '');
   const solved = log.filter((e) => e.problem && e.text && e.fix);
+  const showable = solved.filter((e) => ownVoice(e.text) && ownVoice(e.fix));
   const decisions = parseDecisions(text('decisions.md') || '');
   const changes = decisions.filter((d) => d.old);
   const unlocks = (state.history || []).filter((h) => h && h.action === 'unlock' && Array.isArray(h.staled) && h.staled.length);
@@ -135,7 +140,7 @@ function slidePlan({ state, stages, read }) {
     const flagged = unlocks.slice(-2).map((h) => ({ stage: titleOf(h.stage), staled: h.staled.map(titleOf) }));
     add({ id: 'changes', title: 'Did I change my mind?',
       subtitle: 'The old choice stays on record, and the docs that depended on it get checked again.',
-      changes: changes.slice(-MAX.changes).map((d) => ({ id: d.id, topic: d.topic, old: d.old, new: d.new, why: d.why })),
+      changes: changes.slice(-MAX.changes).map((d) => ({ id: d.id, topic: d.topic, old: d.old, new: d.new, why: ownVoice(d.why) ? d.why : '' })),
       flagged,
       sources: [...changes.slice(-MAX.changes).map((d) => `decisions.md ${d.id}`),
         ...unlocks.slice(-2).map((h) => `state.json: unlocking ${h.stage} flagged ${h.staled.join(', ')}`)] });
@@ -144,14 +149,16 @@ function slidePlan({ state, stages, read }) {
   }
 
   // Problems solved: PROBLEM lines of the build log that have a fix.
-  if (solved.length) {
-    const shown = solved.slice(-MAX.problems);
+  if (showable.length) {
+    const shown = showable.slice(-MAX.problems);
     add({ id: 'problems', title: 'What went wrong, and how did I fix it?',
       subtitle: `${solved.length} problem${solved.length === 1 ? '' : 's'} solved during the build.`,
       problems: shown.map((e) => ({ date: e.date, problem: e.text, fix: e.fix })),
       sources: shown.map((e) => `build-log.md PROBLEM ${e.date}`) });
   } else {
-    skip('problems', 'What went wrong, and how did I fix it?', 'No PROBLEM line with a fix in build-log.md.');
+    skip('problems', 'What went wrong, and how did I fix it?', solved.length
+      ? 'Every PROBLEM line is written about "the user", not in their own voice.'
+      : 'No PROBLEM line with a fix in build-log.md.');
   }
 
   // Progress: how much was planned and done.
