@@ -144,7 +144,7 @@ Log each first-time choice in decisions.md with the rejected alternatives.
 
 **Template**
 ```markdown
-# PRD: <Project name>
+# PRD (Product Requirements Document): <Project name>
 
 ## Users
 - <persona>: <what they want>
@@ -175,7 +175,7 @@ Log each first-time choice in decisions.md with the rejected alternatives.
 
 **Template**
 ````markdown
-# TRD: <Project name>
+# TRD (Technical Requirements Document): <Project name>
 
 ## Folder structure
 ```

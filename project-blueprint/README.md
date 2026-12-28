@@ -39,8 +39,8 @@ or just say "help me plan my project" / "I have a project idea". Claude will:
 | 1 | Plan | `01-plan.md` | – |
 | 2 | Design | `02-design.md` | plan |
 | 3 | Features | `03-features.md` | plan, design |
-| 4 | PRD | `04-prd.md` | plan, features |
-| 5 | TRD | `05-trd.md` | prd, design |
+| 4 | PRD (Product Requirements Document) | `04-prd.md` | plan, features |
+| 5 | TRD (Technical Requirements Document) | `05-trd.md` | prd, design |
 | 6 | App flow | `06-app-flow.md` | prd, features |
 | 7 | UI/UX | `07-ui-ux.md` | app-flow, design |
 | 8 | Schema | `08-schema.md` | trd, features |

@@ -103,11 +103,13 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
 .node[data-status="locked"] .st { color: var(--locked); }
 .node[data-status="stale"] .st { color: var(--stale); }
 .node[data-status="skipped"] .st { color: var(--skipped); }
+.node .full { font-size: 11px; line-height: 1.25; color: var(--muted); text-align: center; max-width: 110px; }
+.doc-side p.full { margin: -4px 0 10px; color: var(--muted); font-size: 13px; }
 .node .here { font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; height: 12px; line-height: 12px; margin-bottom: 5px; white-space: nowrap; }
 .node.selected .name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 
 /* tabs */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; overflow-y: hidden; }
 .tab { background: none; border: 0; padding: 10px 14px; cursor: pointer; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .tab .count { font-weight: 500; color: var(--faint); margin-left: 4px; }
@@ -627,10 +629,10 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
       const cur = s && s.current === st.id;
       const sel = app.tab === 'docs' && app.stage === st.id;
       const badge = STATUS_BADGE[status];
-      return '<button type="button" class="node' + (cur ? ' current' : '') + (sel ? ' selected' : '') + (prev === 'locked' || prev === 'skipped' ? ' prev-done' : '') + '" data-stage="' + st.id + '" data-status="' + status + '" tabindex="' + (sel || (!app.stage && idx === 0) ? 0 : -1) + '" aria-label="Stage ' + st.n + ': ' + esc(st.title) + ', ' + status + (cur ? ', current stage' : '') + '" aria-current="' + (cur ? 'step' : 'false') + '">' +
+      return '<button type="button" class="node' + (cur ? ' current' : '') + (sel ? ' selected' : '') + (prev === 'locked' || prev === 'skipped' ? ' prev-done' : '') + '" data-stage="' + st.id + '" data-status="' + status + '" tabindex="' + (sel || (!app.stage && idx === 0) ? 0 : -1) + '" aria-label="Stage ' + st.n + ': ' + esc(st.title) + (st.full ? ' (' + esc(st.full) + ')' : '') + ', ' + status + (cur ? ', current stage' : '') + '" aria-current="' + (cur ? 'step' : 'false') + '">' +
         '<span class="here">' + (cur ? 'You are here' : '') + '</span>' +
         '<span class="bubble" aria-hidden="true">' + st.icon + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</span>' +
-        '<span class="name">' + st.n + '. ' + esc(st.title) + '</span><span class="st">' + status + '</span></button>';
+        '<span class="name">' + st.n + '. ' + esc(st.title) + '</span><span class="st">' + status + '</span>' + (st.full ? '<span class="full">' + esc(st.full) + '</span>' : '') + '</button>';
     }).join('');
     if (!track.querySelector('[tabindex="0"]')) { const f = track.querySelector('.node'); if (f) f.tabIndex = 0; }
     if (focused) { const n = track.querySelector('[data-stage="' + focused + '"]'); if (n) n.focus(); }
@@ -706,7 +708,7 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
     const chip = (id) => '<button type="button" class="mini" data-goto="' + id + '" data-status="' + stStatus(id) + '">' + esc(stageMeta(id).title) + '</button>';
     const fmt = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
-    let side = '<div class="card doc-side"><h3><span aria-hidden="true">' + meta.icon + '</span>' + meta.n + '. ' + esc(meta.title) + '</h3>' +
+    let side = '<div class="card doc-side"><h3><span aria-hidden="true">' + meta.icon + '</span>' + meta.n + '. ' + esc(meta.title) + '</h3>' + (meta.full ? '<p class="full">' + esc(meta.full) + '</p>' : '') +
       '<span class="pill ' + st.status + '">' + (STATUS_BADGE[st.status] ? STATUS_BADGE[st.status] + ' ' : '') + st.status + '</span>' +
       '<p class="why"><b>Why this matters</b>' + esc(meta.why) + '</p><div class="meta">' +
       '<div class="row"><span class="k">Depends on</span>' + (meta.deps.length ? meta.deps.map(chip).join('') : '<span>nothing, start here</span>') + '</div>' +
