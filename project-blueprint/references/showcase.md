@@ -1,4 +1,4 @@
-# Showcase: honest poster + LinkedIn post
+# Showcase: honest poster, post pictures and LinkedIn post
 
 ## Sources (and only these)
 
@@ -28,6 +28,7 @@ Do not use chat memory: chats get long, compacted or restarted, and memory drift
 3. Post tone: A: humble learner (recommended for first projects) / B: confident builder / C: storytelling
 4. Link: A: GitHub repo / B: live demo / C: both (use the demo on the poster, both in the post)
 5. Optional screenshot: offer to use an image placed in `.blueprint/showcase/` (png, jpg, webp, gif).
+6. Results for the results picture: offer up to 4 candidates, each a number with what it means and its evidence (for ML and research: the metric, its value and what it was measured on). A: use these / B: change one / C: no results picture.
 
 ## poster.json schema
 
@@ -45,6 +46,9 @@ Do not use chat memory: chats get long, compacted or restarted, and memory drift
   "stats": [
     { "label": "commits", "value": "37", "evidence": "git log --oneline | wc -l" }
   ],
+  "results": [
+    { "value": "0.78", "label": "mAP50 on unseen test tiles", "evidence": "outputs/metrics.json" }
+  ],
   "learned": "≤ 110 chars",
   "learned_evidence": "build-log PROBLEM 2026-03-05",
   "link": "github.com/user/repo",
@@ -53,7 +57,22 @@ Do not use chat memory: chats get long, compacted or restarted, and memory drift
 }
 ```
 
-Limits: highlights 3–4, stack ≤ 6, stats ≤ 3. `screenshot` is a file name inside `.blueprint/showcase/` (the dashboard only loads images from there). Keep text within the character limits; the dashboard warns when a field is too long.
+Limits: highlights 3–4, stack ≤ 6, stats ≤ 3, results ≤ 4 (value ≤ 12 chars, label ≤ 45 chars). `screenshot` is a file name inside `.blueprint/showcase/` (the dashboard only loads images from there). Keep text within the character limits; the dashboard warns when a field is too long.
+
+## Post pictures
+
+Next to the poster, the Showcase tab draws up to six more 1080 × 1350 pictures for the post, in the poster's theme with the same name and link at the bottom. Each one is built only from the project's files and lists where its facts come from:
+
+| # | Picture | Made from | Left out when |
+|---|---|---|---|
+| 2 | What were the results? | `results` in poster.json | no result has evidence |
+| 3 | How did I plan it? | the ten stages in state.json | no planning doc is locked |
+| 4 | Did I change my mind? | decisions with "old → new" in decisions.md, and unlocks that flagged other docs | no change of approach was logged |
+| 5 | What went wrong, and how did I fix it? | PROBLEM lines with a fix in build-log.md (newest 3) | no problem has a fix |
+| 6 | What did it take? | locked docs, ticked tasks, decisions and problems | tasks.md has no tasks |
+| 7 | What did it teach me? | `learned`, `learned_evidence` and `next_up` in poster.json | `learned` has no evidence |
+
+Numbers follow the order above, skipping any picture that is left out. Run `blueprint.js slides` to see the list and the reasons before you tell the user what they will get. Never add or change a fact in the docs just to fill a picture; a missing picture is the honest result. Each picture has a Download PNG button, and **Download all (ZIP)** saves the poster and every picture in one file, ready to attach to the post.
 
 ## linkedin-post.md rules
 

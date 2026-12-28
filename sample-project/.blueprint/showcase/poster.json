@@ -16,6 +16,11 @@
     { "label": "tasks done", "value": "13/15", "evidence": "tasks.md: 13 of 15 boxes ticked" },
     { "label": "weeks to ship", "value": "3", "evidence": "build-log 2026-11-16 → 2026-12-06 (deploy)" }
   ],
+  "results": [
+    { "value": "1 tap", "label": "to rate a dish, down from 3", "evidence": "D-2 · build-log 2026-12-09 · commit 91d3b7f" },
+    { "value": "2 of 6", "label": "friends gave up on the old rating flow", "evidence": "D-2: testing with 6 friends" },
+    { "value": "3 weeks", "label": "from first commit to live on Vercel", "evidence": "build-log 2026-11-16 (setup) to 2026-12-06 (deploy)" }
+  ],
   "learned": "Store times in UTC, but always ask “which day is it?” in the user’s own time zone.",
   "learned_evidence": "build-log PROBLEM 2026-11-27 (IST date bug)",
   "link": "github.com/sample-student/messmate",

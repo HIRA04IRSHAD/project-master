@@ -1,6 +1,6 @@
 # Project Blueprint
 
-A Claude Code skill that takes you from a raw project idea to a finished project you can explain: 8 short planning docs, a task list, a build log, and an honest poster and LinkedIn post.
+A Claude Code skill that takes you from a raw project idea to a finished project you can explain: 8 short planning docs, a task list, a build log, and an honest poster, post pictures and LinkedIn post.
 
 **[See the live demo](https://hira04irshad.github.io/project-master/)** (a sample project, read-only)
 
@@ -48,9 +48,15 @@ Close Claude Code and open it again so it finds the skill.
 2. Type `/project-blueprint`, or say "help me plan my project".
 3. Answer one question at a time. Each question comes with suggested answers.
 4. Lock each doc when you are happy with it. You can change your mind later: the old choice is kept, and docs that depend on it are marked stale.
-5. Build from the task list, then finish with the poster and post.
+5. Build from the task list, then finish with the poster, the post pictures and the post.
 
 It works for three kinds of project: **apps**, **ML or data projects**, and **research analysis**.
+
+## Pictures for your post
+
+At the end you get a poster and up to six more pictures for your LinkedIn post: your results, how you planned it, where you changed your mind, problems you solved, how much you did, and what you learned. Each one is made only from your project's own files, so a picture with nothing true to show is left out. Open the dashboard's **Showcase** tab and click **Download all (ZIP)**, or download them one by one.
+
+![Six post pictures made from the sample project](project-blueprint/docs/screenshots/post-pictures.png)
 
 ## Open the dashboard
 

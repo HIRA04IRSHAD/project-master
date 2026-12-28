@@ -11,6 +11,7 @@
  *   node blueprint.js skip <stage> [<stage> ...]
  *   node blueprint.js unlock <stage> --reason "<why>"
  *   node blueprint.js profile <level|hours|goal> "<value>"
+ *   node blueprint.js slides [--json]
  *   node blueprint.js serve [--port 4321]
  */
 'use strict';
@@ -20,6 +21,7 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const { slidePlan } = require('./slides.js');
 
 const VERSION = '1.1.0';
 const BP_DIR = '.blueprint';
@@ -456,7 +458,18 @@ function listBlueprintFiles(bp) {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** What the dashboard needs to draw a project: state, stage list and file list. */
+/** The post pictures this project can have, made only from its own .blueprint files. */
+function projectSlides(projectDir, state) {
+  const bp = path.join(path.resolve(projectDir), BP_DIR);
+  const read = (name) => {
+    const real = safeResolve(bp, name, TEXT_FILE_RE);
+    if (!real) return null;
+    try { return fs.readFileSync(real, 'utf8'); } catch { return null; }
+  };
+  return slidePlan({ state, stages: stagesFor(kindOf(state)), read });
+}
+
+/** What the dashboard needs to draw a project: state, stage list, file list and post pictures. */
 function statePayload(projectDir) {
   const dir = path.resolve(projectDir);
   const bp = path.join(dir, BP_DIR);
@@ -469,6 +482,7 @@ function statePayload(projectDir) {
     kind: state && state.kind ? KINDS[kindOf(state)].label : null,
     stages: stagesFor(kindOf(state)),
     files: listBlueprintFiles(bp),
+    slides: state ? projectSlides(dir, state) : { slides: [], skipped: [] },
     serverTime: Date.now(),
   };
 }
@@ -590,6 +604,7 @@ Usage: node blueprint.js <command> [args] [--dir <projectDir>]
   skip <stage> [<stage> ...]   mark one or more stages skipped
   unlock <stage> --reason ".." back to draft; locked dependents become stale
   profile <level|hours|goal> "<value>"
+  slides [--json]              which post pictures the showcase can make, and why any are left out
   serve [--port 4321]          dashboard on 127.0.0.1 (read-only)
 
 Stages: ${STAGE_IDS.join(', ')}
@@ -637,6 +652,15 @@ async function main(argv) {
       break;
     }
     case 'profile': { cmdProfile(dir, a1, a2); process.stdout.write(`Profile ${a1} = ${a2}\n`); break; }
+    case 'slides': {
+      const plan = projectSlides(dir, readState(dir));
+      if (args.flags.json) { print(plan); break; }
+      const lines = ['Post pictures (1 is the poster):'];
+      for (const sl of plan.slides) lines.push(`  ${sl.n}. ${sl.title}`, ...sl.sources.map((x) => `       ${x}`));
+      if (plan.skipped.length) lines.push('Left out:', ...plan.skipped.map((k) => `  - ${k.title} ${k.reason}`));
+      process.stdout.write(lines.join('\n') + '\n');
+      break;
+    }
     case 'serve': await cmdServe(dir, args.flags.port); break;
     case undefined: case 'help': case '--help': case '-h': process.stdout.write(usage()); break;
     default: throw new CliError(`Unknown command "${cmd}".\n\n${usage()}`);
@@ -651,7 +675,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  STAGES, STAGE_IDS, STATUSES, KINDS, stagesFor, statusSummary, findDashboard, dependentsOf, safeResolve, statePayload, createServer, listenWithFallback,
+  STAGES, STAGE_IDS, STATUSES, KINDS, stagesFor, statusSummary, findDashboard, dependentsOf, safeResolve, statePayload, projectSlides, createServer, listenWithFallback,
   BP_DIR, TEXT_FILE_RE, ASSET_RE,
   cmdInit, cmdStart, cmdLock, cmdSkip, cmdUnlock, cmdProfile, cmdKind, readState, writeFileAtomic, CliError,
 };

@@ -4,7 +4,7 @@
 
 A Claude Code skill that takes students and beginners from a raw project idea to a finished, explainable project:
 
-**idea → locked planning docs → building → an honest, shareable poster and LinkedIn post**
+**idea → locked planning docs → building → an honest, shareable poster, post pictures and LinkedIn post**
 
 It asks one question at a time (always with suggested answers), writes each planning doc as you go, locks it once you agree, keeps a history of every change of mind, and ends with a poster where every claim points to proof. A small dashboard on `127.0.0.1` shows where you are.
 
@@ -73,8 +73,11 @@ It prints `Blueprint dashboard: http://127.0.0.1:4321` (or the next free port). 
 - **Decisions**: a timeline of `decisions.md` (old → new, why, what it affects) plus recent locks, unlocks and stale cascades.
 - **Build**: task progress per feature and the build log as a feed, with PROBLEM entries highlighted.
 - **Showcase**: the poster as a 1080 × 1350 SVG in dark, light or gradient, a **Download PNG** button (made in your browser, no upload), the evidence behind each claim on hover, warnings for over-long text or inflated words, and the LinkedIn post with word/hashtag/emoji counts and a **Copy post** button.
+- **Post pictures**: up to six more pictures for the post (results, how it was planned, changes of mind, problems solved, progress, the lesson), each made only from your own files and listing its sources. A picture whose facts are missing is left out, with the reason. Download them one by one or all at once as a ZIP.
 
 ![The three poster themes](docs/screenshots/poster-light.png)
+
+![Six post pictures made from the sample project](docs/screenshots/post-pictures.png)
 
 ## CLI
 
@@ -90,6 +93,7 @@ node scripts/blueprint.js skip <stage> [...]       mark one or more stages skipp
 node scripts/blueprint.js unlock <stage> --reason "<why>"
                                                    back to draft; locked stages downstream become stale
 node scripts/blueprint.js profile <level|hours|goal> "<value>"
+node scripts/blueprint.js slides [--json]          which post pictures the showcase can make
 node scripts/blueprint.js serve [--port 4321]      dashboard on 127.0.0.1
 ```
 
@@ -110,13 +114,15 @@ project-blueprint/
   SKILL.md                  instructions for Claude (trigger phrases, behaviour rules, change flow)
   references/stages.md      per stage: why it matters, question bank, doc template
   references/ml-track.md    questions and templates for ML, data and research projects
-  references/showcase.md    poster.json schema, honesty rules, LinkedIn post rules
+  references/showcase.md    poster.json schema, post pictures, honesty rules, LinkedIn post rules
   scripts/blueprint.js      CLI + localhost server (Node built-ins only)
+  scripts/slides.js         which post pictures a project gets, from its own files
   scripts/build-demo.js     exports a project as a static demo site
   ui/index.html             single-file dashboard (vanilla HTML/CSS/JS)
   tests/blueprint.test.js   tests for the stale cascade, validation and server safety
   tests/kinds.test.js       tests for project kinds, status and skipping
   tests/demo.test.js        tests for the static demo export
+  tests/slides.test.js      tests for the post pictures (what each one is made from, and when it is left out)
   docs/screenshots/         images for this README
 ```
 
@@ -126,11 +132,11 @@ project-blueprint/
 node --test
 ```
 
-Covers the transitive stale cascade, stage validation, atomic writes, path-traversal attempts (`../`, encoded `%2e%2e`, backslashes, absolute paths, null bytes, dot-files, a symlink or Windows junction pointing outside), read-only methods, the Host-header check and the port fallback.
+Covers the transitive stale cascade, stage validation, atomic writes, path-traversal attempts (`../`, encoded `%2e%2e`, backslashes, absolute paths, null bytes, dot-files, a symlink or Windows junction pointing outside), read-only methods, the Host-header check, the port fallback, and the post pictures (each made only from the project's own files, and left out when the facts are missing).
 
 ## Try it with the sample
 
-The `sample-project/` folder next to this skill has a filled-in `.blueprint/` for a made-up app called MessMate: six locked stages, one stale stage after a change of approach, two decisions, a build log and a poster.
+The `sample-project/` folder next to this skill has a filled-in `.blueprint/` for a made-up app called MessMate: six locked stages, one stale stage after a change of approach, two decisions, a build log, a poster and six post pictures.
 
 ```
 node project-blueprint/scripts/blueprint.js serve --dir sample-project

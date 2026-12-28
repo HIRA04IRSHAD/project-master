@@ -1,6 +1,6 @@
 ---
 name: project-blueprint
-description: Guides students and beginners from a raw project idea to locked planning docs (plan, design, features, PRD, TRD, app flow, UI/UX, schema), then into building with a task list and build log, and ends with an honest, evidence-backed poster and LinkedIn post. Starts a local dashboard (127.0.0.1) so progress is easy to see. Use when the user says things like "help me plan my project", "I have a project idea", "start a new project", "project blueprint", "/project-blueprint", "plan my app before coding", "plan my ML / data / research project", "I don't know where to start", "make a PRD / TRD / schema for my idea", "change my stack / approach", "make a poster for my project", "write a LinkedIn post about what I built", or wants to continue a project that already has a .blueprint/ folder.
+description: Guides students and beginners from a raw project idea to locked planning docs (plan, design, features, PRD, TRD, app flow, UI/UX, schema), then into building with a task list and build log, and ends with an honest, evidence-backed poster, a set of post pictures and a LinkedIn post. Starts a local dashboard (127.0.0.1) so progress is easy to see. Use when the user says things like "help me plan my project", "I have a project idea", "start a new project", "project blueprint", "/project-blueprint", "plan my app before coding", "plan my ML / data / research project", "I don't know where to start", "make a PRD / TRD / schema for my idea", "change my stack / approach", "make a poster for my project", "write a LinkedIn post about what I built", or wants to continue a project that already has a .blueprint/ folder.
 ---
 
 # Project Blueprint
@@ -121,7 +121,9 @@ Follow `references/showcase.md` exactly. In short:
 - No inflated words (scalable, enterprise, revolutionary, production-grade, AI-powered) unless literally true. Prefer concrete numbers.
 - "Later" features only appear as "Next up", never as built.
 - Ask (with options): poster theme (dark / light / gradient), which 3 highlights, post tone (humble learner / confident builder / storytelling), GitHub/demo link. Confirm the final claims with the user before writing.
+- Ask for the results (one at a time, with options drawn from the build log and output files): up to 4 numbers, each with its evidence. They go in `results` in poster.json.
 - Write `showcase/poster.json` and `showcase/linkedin-post.md`. The dashboard's Showcase tab renders the poster and has a Download PNG button.
+- Run `blueprint.js slides` and tell the user which post pictures they get (results, how it was planned, changes of mind, problems solved, progress, lesson) and why any are left out. The pictures are made only from the project's own files; never add a fact to a doc just to fill a picture. In the dashboard each picture has a Download PNG button, and **Download all (ZIP)** saves the poster and every picture in one file.
 
 ## CLI reference
 
@@ -134,6 +136,7 @@ node "$SKILL_DIR/scripts/blueprint.js" lock <stage>
 node "$SKILL_DIR/scripts/blueprint.js" skip <stage> [<stage> ...]
 node "$SKILL_DIR/scripts/blueprint.js" unlock <stage> --reason "<why>"
 node "$SKILL_DIR/scripts/blueprint.js" profile <level|hours|goal> "<value>"
+node "$SKILL_DIR/scripts/blueprint.js" slides                    # which post pictures the showcase can make; --json for the data
 node "$SKILL_DIR/scripts/blueprint.js" serve [--port 4321]
 ```
 

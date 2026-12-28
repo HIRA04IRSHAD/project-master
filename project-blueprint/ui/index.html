@@ -242,6 +242,17 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
 .post-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .pitch { margin-top: 16px; padding: 12px 14px; background: var(--panel-2); border-radius: 10px; font-size: 14px; }
 .pitch b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 4px; }
+.slides-card { padding: 18px 20px; margin-top: 18px; }
+.slides-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.slides-head p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.slide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 14px; }
+.slide-item { display: flex; flex-direction: column; gap: 8px; }
+.slide-item .poster-frame { border-radius: 8px; }
+.slide-item h4 { margin: 0; font-size: 14px; }
+.slide-item details { font-size: 12px; color: var(--muted); }
+.slide-item details ul { margin: 6px 0 0; padding-left: 16px; }
+.slide-item .btn { align-self: flex-start; padding: 6px 12px; font-size: 13px; }
+.left-out { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .tip { position: fixed; z-index: 10; max-width: 320px; background: var(--text); color: var(--bg); font-size: 12px; padding: 7px 10px; border-radius: 8px; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
 .tip[hidden] { display: none; }
 
@@ -1063,12 +1074,258 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
     return out.join('');
   }
 
+  // ------------------------------------------------------------ post pictures (slides)
+  // The slide plan comes from the server (scripts/slides.js): only facts found
+  // in .blueprint, each with its source. This part only draws them.
+  const SLIDE_WARN = { dark: '#f0b44c', light: '#b45309', gradient: '#ffe08a' };
+  const STATUS_WORD = { locked: 'LOCKED', stale: 'CHECK AGAIN', draft: 'DRAFT', todo: 'TO DO', skipped: 'SKIPPED' };
+
+  function buildSlideSVG(sl, p) {
+    const W = 1080, H = 1350, PAD = 80, CW = W - PAD * 2;
+    const themeName = (p && THEMES_P[p.theme]) ? p.theme : 'dark';
+    const th = THEMES_P[themeName];
+    const warn = SLIDE_WARN[themeName];
+    const out = [];
+    const tx = (xx, yy, str, size, weight, fill, extra) => '<text x="' + xx + '" y="' + yy + '" font-family=\'' + POSTER_FONT + '\' font-size="' + size + '" font-weight="' + (weight || 400) + '" fill="' + fill + '"' + (extra || '') + '>' + x(str) + '</text>';
+    const card = (cx, cy, w, h, stroke, sw) => '<rect x="' + cx + '" y="' + cy + '" width="' + w + '" height="' + h + '" rx="22" fill="' + th.card + '" stroke="' + (stroke || th.cardStroke) + '" stroke-width="' + (sw || 2) + '"/>';
+    const label = (xx, yy, str, fill, extra) => tx(xx, yy, str.toUpperCase(), 20, 700, fill, ' letter-spacing="1.5"' + (extra || ''));
+
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + x(sl.title) + '">');
+    out.push('<defs><linearGradient id="sbg' + sl.n + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + th.bg[0] + '"/><stop offset="1" stop-color="' + th.bg[1] + '"/></linearGradient></defs>');
+    out.push('<rect width="' + W + '" height="' + H + '" fill="url(#sbg' + sl.n + ')"/>');
+
+    let y = PAD;
+    const titleLines = wrap(sl.title, CW, 64, 800, 2);
+    titleLines.forEach((l) => { y += 64; out.push(tx(PAD, y, l, 64, 800, th.text, ' letter-spacing="-1"')); y += 10; });
+    const sub = wrap(sl.subtitle || '', CW, 30, 400, 3);
+    if (sub.length) { y += 14; sub.forEach((l) => { y += 30; out.push(tx(PAD, y, l, 30, 400, th.muted)); y += 12; }); }
+    y += 50;
+    const footerTop = H - PAD - 56;
+    const bottom = footerTop - 40;
+    const room = bottom - y;
+
+    if (sl.id === 'journey') {
+      const n = sl.stages.length; const gap = 10;
+      const rowH = Math.max(52, Math.min(84, Math.floor((room - gap * (n - 1)) / n)));
+      sl.stages.forEach((st) => {
+        const color = st.status === 'locked' ? th.accent2 : st.status === 'stale' ? warn : st.status === 'draft' ? th.accent : th.muted;
+        const stroke = st.status === 'stale' ? warn : st.current ? th.accent : null;
+        out.push(card(PAD, y, CW, rowH, stroke, stroke ? 3 : 2));
+        const base = y + rowH / 2 + 10;
+        const word = STATUS_WORD[st.status] || st.status.toUpperCase();
+        const wordW = measure(word, 20, 700) + 30;
+        const name = st.n + '. ' + st.title;
+        out.push(tx(PAD + 28, base, name, 30, 700, th.text));
+        if (st.full) {
+          const fx = PAD + 28 + measure(name, 30, 700) + 16;
+          const fw = CW - (fx - PAD) - wordW - 40;
+          if (fw > 120) out.push(tx(fx, base, wrap(st.full, fw, 22, 400, 1)[0] || '', 22, 400, th.muted));
+        }
+        out.push(label(W - PAD - 28, base - 2, word, color, ' text-anchor="end"'));
+        y += rowH + gap;
+      });
+    } else if (sl.id === 'results') {
+      const n = sl.results.length; const gap = 22;
+      const ch = Math.min(250, Math.floor((room - gap * (n - 1)) / n));
+      sl.results.forEach((r) => {
+        out.push('<g class="claim" data-ev="' + x(r.evidence) + '"><title>' + x('Evidence: ' + r.evidence) + '</title>' + card(PAD, y, CW, ch));
+        const big = ch >= 230 ? 88 : ch >= 190 ? 76 : 60;
+        out.push(tx(PAD + 36, y + 30 + big * 0.82, wrap(r.value, CW - 72, big, 800, 1)[0], big, 800, th.accent));
+        out.push(tx(PAD + 36, y + 30 + big + 44, wrap(r.label, CW - 72, 34, 600, 1)[0], 34, 600, th.text));
+        if (ch >= 180) out.push(tx(PAD + 36, y + ch - 26, wrap('Evidence: ' + r.evidence, CW - 72, 21, 400, 1)[0], 21, 400, th.muted));
+        out.push('</g>');
+        y += ch + gap;
+      });
+    } else if (sl.id === 'changes' || sl.id === 'problems') {
+      const isCh = sl.id === 'changes';
+      const items = (isCh ? sl.changes : sl.problems).slice();
+      const flagged = isCh ? (sl.flagged || []) : [];
+      const flagLines = flagged.map((f) => wrap('Changing ' + f.stage + ' flagged ' + f.staled.join(', ') + ' to check again.', CW - 64, 26, 500, 2));
+      const flagH = flagLines.reduce((a, l) => a + 40 + l.length * 36 + 16, 0);
+      const layout = (lines, whyLines) => items.map((it) => {
+        const a = isCh ? wrap(it.old, CW - 72, 28, 400, 2) : wrap(it.problem, CW - 72, 30, 600, lines);
+        const b = isCh ? wrap(it.new, CW - 72, 30, 700, 2) : wrap(it.fix, CW - 72, 30, 400, lines);
+        const why = isCh && it.why && whyLines ? wrap(it.why, CW - 72, 24, 400, whyLines) : [];
+        const head = isCh ? 48 : 30;
+        const h = 28 + head + 30 + a.length * 40 + 14 + 30 + b.length * 42 + (why.length ? 10 + why.length * 32 : 0) + 24;
+        return { it, a, b, why, h };
+      });
+      let cards = layout(3, 2);
+      const total = () => cards.reduce((t, c) => t + c.h + 22, 0) + flagH;
+      // shorter "why" lines first, then fewer cards; cut problem text only as a last resort
+      for (const [l, w] of [[2, 1], [2, 0]]) if (total() > room) cards = layout(l, w);
+      while (total() > room && cards.length > 1) cards.shift();
+      if (total() > room) { const keep = cards.map((c) => c.it); cards = layout(1, 0).filter((c) => keep.includes(c.it)); }
+      const spare = Math.max(0, room - total());
+      const gapX = Math.min(28, Math.floor(spare / Math.max(1, cards.length + flagLines.length)));
+      cards.forEach((c) => {
+        out.push(card(PAD, y, CW, c.h));
+        let cy = y + 28;
+        if (isCh) { cy += 30; out.push(tx(PAD + 36, cy, wrap(c.it.topic, CW - 200, 30, 700, 1)[0], 30, 700, th.text)); out.push(label(W - PAD - 36, cy - 4, c.it.id, th.muted, ' text-anchor="end"')); cy += 18; }
+        else { cy += 4; out.push(label(W - PAD - 36, cy + 20, c.it.date, th.muted, ' text-anchor="end"')); }
+        cy += 30; out.push(label(PAD + 36, cy - 6, isCh ? 'Before' : 'Problem', isCh ? th.muted : warn));
+        c.a.forEach((l) => { cy += 40; out.push(tx(PAD + 36, cy - 8, l, isCh ? 28 : 30, isCh ? 400 : 600, isCh ? th.muted : th.text)); });
+        cy += 14 + 30; out.push(label(PAD + 36, cy - 6, isCh ? 'After' : 'Fix', th.accent2));
+        c.b.forEach((l) => { cy += 42; out.push(tx(PAD + 36, cy - 10, l, 30, isCh ? 700 : 400, th.text)); });
+        if (c.why.length) { cy += 10; c.why.forEach((l) => { cy += 32; out.push(tx(PAD + 36, cy - 6, l, 24, 400, th.muted)); }); }
+        y += c.h + 22 + gapX;
+      });
+      flagLines.forEach((lines) => {
+        const h = 40 + lines.length * 36;
+        out.push(card(PAD, y, CW, h, warn, 3));
+        lines.forEach((l, i) => out.push(tx(PAD + 32, y + 46 + i * 36, l, 26, 500, th.text)));
+        y += h + 16;
+      });
+    } else if (sl.id === 'progress') {
+      const colors = [th.accent2, th.accent];
+      sl.bars.forEach((b, i) => {
+        const pct = b.total ? Math.max(0, Math.min(1, b.done / b.total)) : 0;
+        out.push(tx(PAD, y + 36, b.label, 36, 500, th.text));
+        out.push(tx(W - PAD, y + 36, b.done + ' of ' + b.total, 36, 800, th.text, ' text-anchor="end"'));
+        out.push('<rect x="' + PAD + '" y="' + (y + 64) + '" width="' + CW + '" height="44" rx="14" fill="' + th.card + '"/>');
+        if (pct > 0) out.push('<rect x="' + PAD + '" y="' + (y + 64) + '" width="' + Math.max(28, Math.round(CW * pct)) + '" height="44" rx="14" fill="' + colors[i % 2] + '"/>');
+        y += 165;
+      });
+      y += 30;
+      sl.counts.forEach((c) => {
+        const h = 160;
+        out.push(card(PAD, y, CW, h));
+        const num = String(c.value);
+        out.push(tx(PAD + 40, y + 114, num, 96, 800, th.accent));
+        const nx = PAD + 40 + measure(num, 96, 800) + 36;
+        out.push(tx(nx, y + 70, c.label, 36, 700, th.text));
+        out.push(tx(nx, y + 114, c.note, 28, 400, th.muted));
+        y += h + 24;
+      });
+    } else if (sl.id === 'learned') {
+      const quote = wrap('\u201c' + sl.learned + '\u201d', CW - 100, 40, 500, 6);
+      const ev = wrap('Evidence: ' + sl.evidence, CW - 100, 22, 400, 2);
+      const h = 50 + 30 + quote.length * 54 + 24 + ev.length * 32 + 30;
+      out.push('<g class="claim" data-ev="' + x(sl.evidence) + '"><title>' + x('Evidence: ' + sl.evidence) + '</title>' + card(PAD, y, CW, h));
+      out.push('<rect x="' + PAD + '" y="' + y + '" width="10" height="' + h + '" rx="5" fill="' + th.accent + '"/>');
+      let cy = y + 50; out.push(label(PAD + 50, cy, 'What I learned', th.muted)); cy += 30;
+      quote.forEach((l) => { cy += 54; out.push(tx(PAD + 50, cy - 10, l, 40, 500, th.text, ' font-style="italic"')); });
+      cy += 24; ev.forEach((l) => { cy += 32; out.push(tx(PAD + 50, cy - 8, l, 22, 400, th.muted)); });
+      out.push('</g>');
+      y += h + 50;
+      if (sl.nextUp && sl.nextUp.length && y + 140 < bottom) {
+        out.push(label(PAD, y, 'Next up, not built yet', th.muted)); y += 26;
+        let cx = PAD;
+        sl.nextUp.forEach((t) => {
+          const w = Math.min(CW, measure(t, 26, 600) + 44);
+          if (cx + w > W - PAD && cx > PAD) { cx = PAD; y += 66; }
+          if (y + 52 > bottom) return;
+          out.push('<rect x="' + cx + '" y="' + y + '" width="' + w + '" height="52" rx="26" fill="' + th.chip + '"/>' + tx(cx + 22, y + 35, wrap(t, w - 44, 26, 600, 1)[0], 26, 600, th.chipText));
+          cx += w + 12;
+        });
+      }
+    }
+
+    // footer: the same name and link as the poster
+    out.push('<line x1="' + PAD + '" y1="' + footerTop + '" x2="' + (W - PAD) + '" y2="' + footerTop + '" stroke="' + th.cardStroke + '" stroke-width="2"/>');
+    if (p && p.author) out.push(tx(PAD, footerTop + 52, wrap(p.author, CW / 2 - 20, 28, 700, 1)[0], 28, 700, th.text));
+    if (p && p.link) out.push(tx(W - PAD, footerTop + 52, wrap(String(p.link).replace(/^https?:\/\//, ''), CW / 2, 26, 600, 1)[0], 26, 600, th.accent, ' text-anchor="end"'));
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  /** SVG text to a 1080 x 1350 PNG blob, drawn by the browser itself. */
+  function svgToPng(svg) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+          c.getContext('2d').drawImage(img, 0, 0, 1080, 1350);
+          c.toBlob((png) => { URL.revokeObjectURL(url); png ? resolve(png) : reject(new Error('Could not create the PNG.')); }, 'image/png');
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not render the picture.')); };
+      img.src = url;
+    });
+  }
+  function saveBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // A plain ZIP file (stored, not compressed), so "Download all" is one file.
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  async function makeZip(files) {
+    const enc = new TextEncoder(); const parts = []; const central = []; let offset = 0;
+    for (const f of files) {
+      const data = new Uint8Array(await f.blob.arrayBuffer());
+      const name = enc.encode(f.name); const crc = crc32(data);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(8, 0, true);
+      local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+      local.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(local.buffer), name, data);
+      const cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+      cen.setUint32(16, crc, true); cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+      cen.setUint16(28, name.length, true); cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), name);
+      offset += 30 + name.length + data.length;
+    }
+    const size = central.reduce((a, c) => a + c.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+  }
+
+  const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  let slideSvgs = [];
+  function renderSlides(p) {
+    const plan = (app.data && app.data.slides) || { slides: [], skipped: [] };
+    slideSvgs = plan.slides.map((sl) => ({ sl, svg: buildSlideSVG(sl, p), name: (app.posterName || slug(app.data.state && app.data.state.name) || 'project') + '-' + sl.n + '-' + sl.id + '.png' }));
+    let html = '<section class="card slides-card" aria-labelledby="slidesTitle"><div class="slides-head"><div><h3 class="panel-title" id="slidesTitle">More pictures for your post</h3>' +
+      '<p>Made only from this project\'s own files. Picture 1 is the poster.</p></div>' +
+      (slideSvgs.length || posterSvg ? '<div class="toolbar" style="margin-top:0"><button type="button" class="btn" id="dlAll">Download all (ZIP)</button><span class="status-msg" id="dlAllMsg"></span></div>' : '') + '</div>';
+    if (slideSvgs.length) {
+      html += '<div class="slide-grid">' + slideSvgs.map((s, i) => '<div class="slide-item"><div class="poster-frame">' + s.svg + '</div><h4>' + s.sl.n + '. ' + esc(s.sl.title) + '</h4>' +
+        '<details><summary>Made from</summary><ul>' + s.sl.sources.map((src) => '<li>' + esc(src) + '</li>').join('') + '</ul></details>' +
+        '<button type="button" class="btn ghost" data-slide="' + i + '">Download PNG</button></div>').join('') + '</div>';
+    } else html += '<p class="status-msg" style="margin-top:12px">No extra pictures yet. They appear as you lock docs, tick tasks and log decisions and problems.</p>';
+    if (plan.skipped.length) html += '<ul class="left-out">' + plan.skipped.map((k) => '<li>Not made: <b>' + esc(k.title) + '</b> ' + esc(k.reason) + '</li>').join('') + '</ul>';
+    return html + '</section>';
+  }
+
+  async function downloadSlide(i, btn) {
+    const s = slideSvgs[i]; if (!s) return;
+    btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Rendering…';
+    try { const png = await svgToPng(s.svg); saveBlob(png, s.name); btn.textContent = 'Saved'; window.__lastPng = { name: s.name, size: png.size, width: 1080, height: 1350 }; }
+    catch (e) { btn.textContent = 'Failed'; }
+    setTimeout(() => { btn.textContent = label0; btn.disabled = false; }, 2000);
+  }
+  async function downloadAll() {
+    const btn = $('#dlAll'); const msg = $('#dlAllMsg');
+    btn.disabled = true; msg.textContent = 'Rendering…';
+    try {
+      const files = [];
+      if (posterSvg) files.push({ name: '1-poster.png', blob: await svgToPng(posterSvg) });
+      for (const s of slideSvgs) files.push({ name: s.sl.n + '-' + s.sl.id + '.png', blob: await svgToPng(s.svg) });
+      const zip = await makeZip(files);
+      const name = (app.posterName || slug(app.data.state && app.data.state.name) || 'project') + '-post-pictures.zip';
+      saveBlob(zip, name);
+      msg.textContent = 'Saved ' + name + ' (' + files.length + ' pictures)';
+      window.__lastZip = { name, size: zip.size, count: files.length };
+    } catch (e) { msg.textContent = 'Download failed: ' + e.message; }
+    btn.disabled = false;
+  }
+
   let posterSvg = '';
   async function renderShowcase() {
     const panel = $('#panel-showcase');
     const raw = fileText('showcase/poster.json');
     const post = fileText('showcase/linkedin-post.md');
-    if (raw == null && post == null) {
+    const hasSlides = !!(app.data.slides && app.data.slides.slides.length);
+    if (raw == null && post == null && !hasSlides) {
       panel.innerHTML = '<div class="card empty"><div class="big">🏆</div><p>No poster yet.</p><p>At the Showcase stage, Claude writes <code>showcase/poster.json</code> and <code>showcase/linkedin-post.md</code> from your build log, and they appear here.</p></div>';
       return;
     }
@@ -1107,14 +1364,15 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
       app.postBody = body;
     }
     right += '</div>';
-    panel.innerHTML = '<div class="show-grid">' + left + right + '</div>';
+    posterSvg = '';
+    if (p) app.posterName = slug(p.title) || 'poster';
+    panel.innerHTML = '<div class="show-grid">' + left + right + '</div>' + renderSlides(p);
 
     if (p) {
       const shot = await screenshotDataUrl(p.screenshot);
       posterSvg = buildPosterSVG(p, shot);
       const frame = $('#posterFrame');
       if (frame) { frame.innerHTML = posterSvg; frame.removeAttribute('aria-busy'); }
-      app.posterName = (p.title || 'poster').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poster';
     }
   }
 
@@ -1150,6 +1408,9 @@ header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; jus
 
   $('#panel-showcase').addEventListener('click', (e) => {
     if (e.target.closest('#dlPng')) downloadPNG();
+    const sb = e.target.closest('[data-slide]');
+    if (sb) downloadSlide(Number(sb.dataset.slide), sb);
+    if (e.target.closest('#dlAll')) downloadAll();
     if (e.target.closest('#copyPost')) copyText(app.postBody || '', e.target.closest('#copyPost'));
   });
 
