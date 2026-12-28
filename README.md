@@ -76,6 +76,33 @@ To look around first, open the sample project from this repo's folder:
 node project-blueprint/scripts/blueprint.js serve --dir sample-project
 ```
 
+## Use it in Codex or Antigravity
+
+The skill is written for Claude Code, but OpenAI's Codex and Google's Antigravity read the same kind of skill folder. These steps follow their docs ([Codex](https://learn.chatgpt.com/docs/build-skills.md), [Antigravity](https://antigravity.google/docs/skills)) and have **not been tested in either tool yet**.
+
+1. From the `project-master` folder, copy the skill into `.agents/skills` in your home folder.
+
+   **Windows (PowerShell)**
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
+   Copy-Item -Recurse -Force project-blueprint "$env:USERPROFILE\.agents\skills\"
+   ```
+
+   **macOS or Linux**
+
+   ```bash
+   mkdir -p ~/.agents/skills
+   cp -R project-blueprint ~/.agents/skills/
+   ```
+
+2. Close the tool and open it again.
+3. Start the skill in your project folder: type `$project-blueprint` in Codex, or `/project-blueprint` in Antigravity.
+
+To open the dashboard yourself, use the commands above with `.agents` in place of `.claude`.
+
+It does not work in the ChatGPT or Gemini chat websites, because the skill has to save files and run Node.js on your computer.
+
 ## If something goes wrong
 
 | What you see | What to do |
