@@ -18,7 +18,14 @@ const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const ARROW = /\s*(?:→|->)\s*/;
 // Lines written about the person ("user said", "the user picked A") or about the assistant
 // don't belong on a picture that goes out under the person's own name.
-const NOT_OWN_VOICE = /\b(?:the\s+)?users?\b(?:'s)?|\bclaude\b|\bthe\s+(?:assistant|mentor|ai)\b/i;
+// Only lines that narrate the person or the assistant are caught; ordinary talk about an
+// app's users ("users couldn't sign in") or about the Claude API stays in.
+const SAID = '(?:said|says|picked|picks|chose|chooses|asked|asks|wanted|wants|decided|decides|agreed|agrees|confirmed|confirms|preferred|prefers|told|answered|replied|approved|accepted|rejected|requested|selected|typed|tapped|pressed|went\\s+with|is\\s+fine|was\\s+fine|is\\s+happy|was\\s+happy)';
+const NOT_OWN_VOICE = new RegExp(
+  '\\b(?:the\\s+)?user\\s+' + SAID + '\\b' +
+  "|\\b(?:the\\s+)?user['\u2019]s\\s+(?:word|words|choice|pick|answer|request|call|decision|ok|okay|yes)\\b" +
+  '|\\b(?:claude|the\\s+assistant|the\\s+mentor|the\\s+ai)\\s+(?:said|says|suggested|suggests|proposed|recommended|recommends|picked|chose|decided|asked|offered|offers|wrote|thinks|thought)\\b',
+  'i');
 const ownVoice = (s) => !NOT_OWN_VOICE.test(String(s || ''));
 
 /** Checkbox tasks in tasks.md. */

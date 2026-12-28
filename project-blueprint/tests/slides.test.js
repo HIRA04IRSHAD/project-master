@@ -125,10 +125,23 @@ test('slides: reasons, problems and fixes written about "the user" stay off the 
   assert.deepEqual(problems.problems.map((p) => p.problem), ['tile names used an underscore']);
   assert.equal(problems.subtitle, '2 problems solved during the build.');
 
-  const onlyThird = (n) => (n === 'build-log.md' ? '- 2026-01-01 · PROBLEM · Claude broke the build → the user fixed it\n' : null);
+  const onlyThird = (n) => (n === 'build-log.md' ? '- 2026-01-01 · PROBLEM · Claude suggested a model too big for Kaggle → user picked a smaller one\n' : null);
   const p2 = slidePlan({ state: { stages: {}, history: [] }, stages: bp.stagesFor('app'), read: onlyThird });
   assert.ok(!p2.slides.some((x) => x.id === 'problems'));
   assert.match(p2.skipped.find((k) => k.id === 'problems').reason, /own voice/);
+});
+
+test('slides: ordinary lines about an app\'s users or the Claude API stay on the pictures', () => {
+  const log = [
+    "- 2026-02-01 · PROBLEM · users couldn't sign in on mobile → fixed the cookie domain",
+    '- 2026-02-02 · PROBLEM · user table had no index → added one on email',
+    '- 2026-02-03 · PROBLEM · called the Claude API too often → cached answers for an hour',
+  ].join('\n');
+  const dec = "## D-1 · Login: email links → Google sign-in\n- Why we changed: users didn't open the email links on their phones\n";
+  const read = (n) => (n === 'build-log.md' ? log : n === 'decisions.md' ? dec : null);
+  const plan = slidePlan({ state: { stages: {}, history: [] }, stages: bp.stagesFor('app'), read });
+  assert.equal(plan.slides.find((x) => x.id === 'problems').problems.length, 3);
+  assert.equal(plan.slides.find((x) => x.id === 'changes').changes[0].why, "users didn't open the email links on their phones");
 });
 
 test('slides: the dashboard data, the static demo and the CLI all carry the same plan', () => {
